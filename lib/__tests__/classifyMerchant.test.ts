@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { analyzeTransactions } from "@/lib/analyzeTransactions";
 import {
   classifyMerchant,
   createPropertyAliasMatcher,
@@ -1178,13 +1179,53 @@ describe("classifyMerchant", () => {
     expect(result.normalizedName).toBe("RYSE, Autograph Collection");
   });
 
-  it("maps 한화호텔앤드리조트 to THE PLAZA Seoul", () => {
-    const result = classifyMerchant("한화호텔앤드리조트(주)");
-    expect(result.isLikelyMarriott).toBe(true);
-    expect(result.confidence).toBe("high");
-    expect(result.region).toBe("domestic");
-    expect(result.normalizedName).toBe("THE PLAZA Seoul, Autograph Collection");
+  it.each(["한화호텔앤드리조트(주)", "한화호텔앤드리조트 설악", "한화호텔앤드리조트(주) 63빌딩"])(
+    "keeps the multi-brand operator name %s in review as a THE PLAZA Seoul candidate",
+    (name) => {
+      const result = classifyMerchant(name);
+      expect(result.isLikelyMarriott).toBe(false);
+      expect(result.status).toBe("needs_review");
+      expect(result.confidence).toBe("medium");
+      expect(result.region).toBe("domestic");
+      expect(result.normalizedName).toBe("THE PLAZA Seoul, Autograph Collection");
+      expect(result.reason).toContain("운영사명만으로는 확인이 필요합니다");
+    }
+  );
+
+  it("keeps an L1 Hanwha operator payment out of automatic totals", () => {
+    const [result] = analyzeTransactions([
+      {
+        id: "hanwha-l1",
+        rowIndex: 0,
+        transactionDate: "2026-10-15",
+        merchantName: "한화호텔앤드리조트(주)",
+        originalAmount: 300000,
+        eligibleAmount: 300000,
+        pointType: "L1",
+        actualPoints: 300,
+        isCanceled: false,
+        raw: {},
+      },
+    ]);
+    expect(result).toMatchObject({
+      analysisStatus: "needs_review",
+      expectedPointType: "L4",
+      difference: 1200,
+      effectiveIncluded: false,
+    });
   });
+
+  it.each(["THE PLAZA SEOUL", "더플라자서울"])(
+    "still confirms the full THE PLAZA Seoul name %s",
+    (name) => {
+      expect(classifyMerchant(name)).toMatchObject({
+        isLikelyMarriott: true,
+        status: "active",
+        region: "domestic",
+        normalizedName: "THE PLAZA Seoul, Autograph Collection",
+      });
+    }
+  );
 
   it("maps 케이알에스 to Fairfield Busan Songdo Beach", () => {
     const result = classifyMerchant("케이알에스");
