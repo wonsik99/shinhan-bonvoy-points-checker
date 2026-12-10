@@ -6,6 +6,7 @@ import { blockCrossSiteDEV } from "next/dist/server/lib/router-utils/block-cross
 import { approvedFrameworkDependencyChanges } from "./helpers/frameworkDependencyApproval";
 import { approvedFrameworkSecurityUpdateChanges } from "./helpers/frameworkSecurityUpdateApproval";
 import { approvedFrameworkSecurityUpdate2Changes } from "./helpers/frameworkSecurityUpdate2Approval";
+import { approvedV2VersionChanges } from "./helpers/v2VersionApproval";
 
 // Exercise the installed framework's guard, not a duplicate implementation.
 // The framework is pinned; review this boundary again when upgrading it.
@@ -29,12 +30,18 @@ const protectedMcpUrls = [
 
 it("limits each approved manifest change to Next.js and its ESLint configuration", () => {
   const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+  expect(manifest.version).toBe("0.2.0");
   expect(manifest.dependencies.next).toBe("16.4.6");
   expect(manifest.devDependencies["eslint-config-next"]).toBe("16.4.6");
+  // The v2 launch bump (0.1.0 -> 0.2.0, 2026-12-10) changed only the version.
+  manifest.version = "0.1.0";
+  const hashManifest = () =>
+    createHash("sha256").update(JSON.stringify(manifest, null, 2) + "\n").digest("hex");
+  expect(hashManifest()).toBe(approvedV2VersionChanges[0].beforeSha256);
   const hashWithFramework = (version: string) => {
     manifest.dependencies.next = version;
     manifest.devDependencies["eslint-config-next"] = version;
-    return createHash("sha256").update(JSON.stringify(manifest, null, 2) + "\n").digest("hex");
+    return hashManifest();
   };
   // Walk the approved updates back:
   // 16.4.6 (2026-11-25) -> 16.4.3 (2026-11-12) -> 16.3.8 (2026-10-12) -> 16.2.10.

@@ -17,6 +17,7 @@ import { approvedClassicCardChanges } from "./helpers/classicCardApproval";
 import { approvedFrameworkSecurityUpdateChanges } from "./helpers/frameworkSecurityUpdateApproval";
 import { approvedFrameworkSecurityUpdate2Changes } from "./helpers/frameworkSecurityUpdate2Approval";
 import { approvedMobileUiChanges } from "./helpers/mobileUiApproval";
+import { approvedV2VersionChanges } from "./helpers/v2VersionApproval";
 
 const selectedCodes = ["BLRXR", "IXKRS", "UTPMA"];
 const selected = marriottProperties.filter((p) => selectedCodes.includes(p.propertyCode));
@@ -184,6 +185,11 @@ describe("Human-approved local registration of three October candidates", () => 
       if (mobileUiChange) {
         expect(mobileUiChange.beforeSha256, path).toBe(expectedHash);
         expectedHash = mobileUiChange.afterSha256;
+      }
+      const v2VersionChange = approvedV2VersionChanges.find((change) => change.path === path);
+      if (v2VersionChange) {
+        expect(v2VersionChange.beforeSha256, path).toBe(expectedHash);
+        expectedHash = v2VersionChange.afterSha256;
       }
       expect(createHash("sha256").update(readFileSync(path)).digest("hex"), path).toBe(expectedHash);
     }

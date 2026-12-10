@@ -78,8 +78,14 @@ export const koreaMarriottProperties: MarriottPropertySeed[] = [
     exact("THE PLAZA", { ...candidate, reason: needsReviewReason }),
     contains("더플라자서울"),
     contains("더플라자", { ...candidate, reason: needsReviewReason }),
-    // Shinhan statement merchant for THE PLAZA Seoul
-    contains("한화호텔앤드리조트"),
+    // Shinhan statement merchant for THE PLAZA Seoul. The operator also runs
+    // Hanwha Resorts, 63 Building venues and other non-Marriott businesses,
+    // so the bare operator name needs review.
+    contains("한화호텔앤드리조트", {
+      ...candidate,
+      reason:
+        "한화호텔앤드리조트는 더 플라자 서울 외에도 한화리조트 등 Marriott 비참여 시설을 함께 운영하므로 운영사명만으로는 확인이 필요합니다.",
+    }),
   ]),
   korea("kr-jw-marriott-dongdaemun-square-seoul", "JW Marriott Dongdaemun Square Seoul", "JW Marriott", [
     contains("JW MARRIOTT DONGDAEMUN"),
