@@ -29,6 +29,9 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
           중 {formatNumber(summary.missingSuspectedCount)}건은 누락이 의심되고, {" "}
           {formatNumber(summary.needsReviewCount)}건은 직접 확인이 필요해요.
         </p>
+        <p className="mt-2 max-w-2xl text-xs leading-5 break-keep text-muted">
+          참고 자료예요. 실제 적립 여부는 카드사 기준에 따라 달라질 수 있어요.
+        </p>
         {summary.cardProfileCounts.the_classic > 0 ? (
           <p className="mt-2 max-w-2xl text-xs leading-5 text-muted">
             명세서 등급으로 카드를 구분했어요 · 더 클래식 거래{" "}

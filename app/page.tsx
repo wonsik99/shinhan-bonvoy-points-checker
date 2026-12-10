@@ -87,9 +87,9 @@ export default function Home() {
                 신한카드 ‘포인트 적립 상세내역’을 올리면 메리어트 결제의
                 특별적립 누락 의심 항목을 확인해드립니다.
               </p>
-              <p className="mt-3 rounded-lg bg-ember-soft px-3 py-2 text-xs leading-5 text-ember-deep">
+              <p className="mt-3 rounded-lg bg-ember-soft px-3 py-2 text-xs leading-5 break-keep text-ember-deep">
                 메리어트 본보이™ 더 베스트·더 클래식 신한카드를 지원합니다.
-                명세서의 적립 등급(L·C)으로 카드를 자동 구분해요.
+                카드 종류는 자동으로 구분해요.
               </p>
 
               <div className="mt-6">
@@ -314,7 +314,8 @@ export default function Home() {
       </div>
 
       <div className="sticky bottom-0 z-50 border-t border-black/10 bg-canvas/95 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-[72px] w-full max-w-[1060px] items-center gap-3 px-5 py-3 sm:px-8">
+        {/* 모바일: 상태 문구를 버튼 위 한 줄로 분리. sm 이상: 기존 한 줄 배치. */}
+        <div className="mx-auto flex min-h-[72px] w-full max-w-[1060px] flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-2.5 pb-3 sm:flex-nowrap sm:gap-y-0 sm:px-8 sm:py-3">
           {currentStep > 1 && (
             <button
               type="button"
@@ -324,14 +325,14 @@ export default function Home() {
               이전
             </button>
           )}
-          <p className="ml-auto text-right text-xs leading-5 tabular-nums text-ink-soft sm:text-sm">
+          <p className="order-first w-full text-center text-xs leading-5 tabular-nums text-ink-soft sm:order-none sm:ml-auto sm:w-auto sm:text-right sm:text-sm">
             {footerStatus}
           </p>
           <button
             type="button"
             onClick={goNext}
             disabled={nextDisabled}
-            className="min-h-11 min-w-32 shrink-0 rounded-full bg-ember px-5 text-sm font-semibold text-white transition hover:bg-ember-deep disabled:cursor-not-allowed disabled:bg-disabled"
+            className="min-h-11 min-w-32 flex-1 shrink-0 rounded-full bg-ember px-5 text-sm font-semibold text-white transition hover:bg-ember-deep disabled:cursor-not-allowed disabled:bg-disabled sm:flex-none"
           >
             {nextLabel}
           </button>
