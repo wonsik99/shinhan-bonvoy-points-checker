@@ -141,16 +141,40 @@ export default function FileUpload({
             : "border-line-strong hover:border-ember hover:bg-ember-faint"
         }`}
       >
-        <p className="text-lg font-semibold text-ink">
-          {isParsing
-            ? "브라우저 안에서 분석 중…"
-            : "여기에 파일을 끌어다 놓으세요"}
-        </p>
-        <p className="mt-2 text-sm text-muted">
-          {isParsing
-            ? "파일과 거래 내용은 서버로 전송되지 않습니다."
-            : "또는 눌러서 선택 · .xlsx, .xls"}
-        </p>
+        {/* 터치 기기(pointer: coarse)에서는 드래그 대신 탭 선택을 주 문구로 보여준다. */}
+        {isParsing ? (
+          <>
+            <p className="text-lg font-semibold text-ink">
+              브라우저 안에서 분석 중…
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              파일과 거래 내용은 서버로 전송되지 않습니다.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-lg font-semibold text-ink">
+              <span className="pointer-coarse:hidden">
+                여기에 파일을 끌어다 놓으세요
+              </span>
+              <span className="hidden pointer-coarse:inline">
+                눌러서 엑셀 파일 선택하기
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              <span className="pointer-coarse:hidden">
+                또는 눌러서 선택 · .xlsx, .xls
+              </span>
+              <span className="hidden pointer-coarse:inline">
+                .xlsx, .xls 파일을 올릴 수 있어요
+              </span>
+            </p>
+            {/* md 이상은 왼쪽 진행 레일(GuidedProgress)이 같은 안내를 보여준다. */}
+            <p className="mt-4 text-xs leading-5 break-keep text-balance text-ink-soft md:hidden">
+              파일은 브라우저 안에서만 분석되고 서버로 전송되지 않아요
+            </p>
+          </>
+        )}
         {isParsing && (
           <div className="mt-5 h-1 w-52 overflow-hidden rounded-full bg-hairline" role="status">
             <div className="h-full w-2/3 animate-pulse rounded-full bg-ember" />
