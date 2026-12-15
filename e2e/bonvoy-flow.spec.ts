@@ -419,7 +419,20 @@ test("uploads locally and keeps feedback local until explicit submission", async
 test("renders responsive cards without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(
+    page.getByText("파일은 브라우저 안에서만 분석되고 서버로 전송되지 않아요")
+  ).toBeVisible();
   await upload(page);
+
+  // Narrow footer: the status gets its own single line above the buttons.
+  const footerStatus = page.getByText(/^문의 반영 \d+건/);
+  const statusBox = await footerStatus.boundingBox();
+  const nextBox = await page
+    .getByRole("button", { name: "문의 문구 만들기" })
+    .boundingBox();
+  expect(statusBox && nextBox).toBeTruthy();
+  expect(statusBox!.height).toBeLessThanOrEqual(24);
+  expect(statusBox!.y + statusBox!.height).toBeLessThanOrEqual(nextBox!.y);
 
   await expect(page.locator("table:visible")).toHaveCount(0);
   await expect(
@@ -461,6 +474,17 @@ test("renders responsive cards without horizontal overflow", async ({ page }) =>
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
     )
   ).toBe(true);
+});
+
+test.describe("touch devices", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+  test("leads the drop zone with tap-to-choose on coarse pointers", async ({ page }) => {
+    await page.goto("/");
+    const dropZone = page.getByRole("button", { name: "엑셀 파일 업로드" });
+    await expect(dropZone.getByText("눌러서 엑셀 파일 선택하기")).toBeVisible();
+    await expect(dropZone.getByText("여기에 파일을 끌어다 놓으세요")).toBeHidden();
+  });
 });
 
 test("resets parse-report state for each new diagnostic", async ({ page }) => {

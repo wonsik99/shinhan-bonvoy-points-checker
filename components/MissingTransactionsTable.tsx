@@ -73,7 +73,10 @@ export default function MissingTransactionsTable({
               }`}
             >
               <div className="flex items-center gap-3">
-                <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+                <h3
+                  title={row.merchantName}
+                  className="line-clamp-2 min-w-0 flex-1 break-words text-sm leading-5 font-semibold text-ink"
+                >
                   {row.merchantName}
                 </h3>
                 <p className="shrink-0 text-sm font-semibold tabular-nums text-ember">

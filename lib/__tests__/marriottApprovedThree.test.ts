@@ -15,6 +15,10 @@ import { approvedPointsPurchaseChanges } from "./helpers/pointsPurchaseApproval"
 import { approvedApostropheNormalizationChanges } from "./helpers/apostropheNormalizationApproval";
 import { approvedClassicCardChanges } from "./helpers/classicCardApproval";
 import { approvedFrameworkSecurityUpdateChanges } from "./helpers/frameworkSecurityUpdateApproval";
+import { approvedFrameworkSecurityUpdate2Changes } from "./helpers/frameworkSecurityUpdate2Approval";
+import { approvedMobileUiChanges } from "./helpers/mobileUiApproval";
+import { approvedV2VersionChanges } from "./helpers/v2VersionApproval";
+import { approvedDevDependencyAuditChanges } from "./helpers/devDependencyAuditApproval";
 
 const selectedCodes = ["BLRXR", "IXKRS", "UTPMA"];
 const selected = marriottProperties.filter((p) => selectedCodes.includes(p.propertyCode));
@@ -170,6 +174,28 @@ describe("Human-approved local registration of three October candidates", () => 
       if (frameworkSecurityChange) {
         expect(frameworkSecurityChange.beforeSha256, path).toBe(expectedHash);
         expectedHash = frameworkSecurityChange.afterSha256;
+      }
+      const frameworkSecurity2Change = approvedFrameworkSecurityUpdate2Changes.find(
+        (change) => change.path === path
+      );
+      if (frameworkSecurity2Change) {
+        expect(frameworkSecurity2Change.beforeSha256, path).toBe(expectedHash);
+        expectedHash = frameworkSecurity2Change.afterSha256;
+      }
+      const mobileUiChange = approvedMobileUiChanges.find((change) => change.path === path);
+      if (mobileUiChange) {
+        expect(mobileUiChange.beforeSha256, path).toBe(expectedHash);
+        expectedHash = mobileUiChange.afterSha256;
+      }
+      const v2VersionChange = approvedV2VersionChanges.find((change) => change.path === path);
+      if (v2VersionChange) {
+        expect(v2VersionChange.beforeSha256, path).toBe(expectedHash);
+        expectedHash = v2VersionChange.afterSha256;
+      }
+      const devDependencyAuditChange = approvedDevDependencyAuditChanges.find((change) => change.path === path);
+      if (devDependencyAuditChange) {
+        expect(devDependencyAuditChange.beforeSha256, path).toBe(expectedHash);
+        expectedHash = devDependencyAuditChange.afterSha256;
       }
       expect(createHash("sha256").update(readFileSync(path)).digest("hex"), path).toBe(expectedHash);
     }
