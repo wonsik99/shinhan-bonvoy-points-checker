@@ -20,6 +20,7 @@ import { approvedFrameworkSecurityUpdateChanges } from "./helpers/frameworkSecur
 import { approvedBvlgariMonitorChanges } from "./helpers/bvlgariMonitorApproval";
 import { approvedFrameworkSecurityUpdate2Changes } from "./helpers/frameworkSecurityUpdate2Approval";
 import { approvedMobileUiChanges } from "./helpers/mobileUiApproval";
+import { approvedV2VersionChanges } from "./helpers/v2VersionApproval";
 
 const officialName = "Fairfield by Marriott Shanghai Hongqiao NECC";
 const tx = (overrides: Partial<NormalizedTransaction> = {}): NormalizedTransaction => ({
@@ -198,6 +199,11 @@ describe("SHAFO retained record with a human-approved operating review", () => {
       if (mobileUiChange) {
         expect(mobileUiChange.beforeSha256, path).toBe(expectedHash);
         expectedHash = mobileUiChange.afterSha256;
+      }
+      const v2VersionChange = approvedV2VersionChanges.find((change) => change.path === path);
+      if (v2VersionChange) {
+        expect(v2VersionChange.beforeSha256, path).toBe(expectedHash);
+        expectedHash = v2VersionChange.afterSha256;
       }
       expect(createHash("sha256").update(readFileSync(path)).digest("hex"), path).toBe(expectedHash);
     }
