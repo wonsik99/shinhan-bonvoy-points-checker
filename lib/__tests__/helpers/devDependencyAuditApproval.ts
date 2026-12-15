@@ -1,8 +1,12 @@
 // Explicit user approval on 2026-12-15 (v2 launch): apply `npm audit fix`
 // without --force. Earlier approval records stay frozen. This allows only the
-// reviewed lockfile bytes below. package.json is unchanged, every updated or
-// added package is a development dependency, and the production dependency
-// audit stays at zero; no hotel registration, hold, snapshot, collector or
+// reviewed lockfile bytes below. package.json is unchanged and the production
+// dependency audit stays at zero. Most updated or added packages are
+// development dependencies, but three build-time packages in the production
+// tree also moved because development packages required newer versions:
+// caniuse-lite 1.0.30001800 -> 1.0.30001833 and baseline-browser-mapping
+// 2.11.28 -> 2.11.44 (used by next), and source-map-js 1.2.2 -> 1.3.0 (used
+// by postcss). No hotel registration, hold, snapshot, collector or
 // upload-privacy change.
 export const approvedDevDependencyAuditChanges = [
   {
