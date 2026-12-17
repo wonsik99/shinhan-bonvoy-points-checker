@@ -9,6 +9,8 @@ import {
   loadLocalMarriottCatalog,
 } from "@/scripts/marriott/catalog.mjs";
 import {
+  bvlgariLandingMismatch,
+  collectOfficialMarriottCatalog,
   compareMarriottCatalogs,
   createOfficialSnapshot,
   deduplicateOfficialProperties,
@@ -104,6 +106,37 @@ function bvlgariPageHtml(
   return [payload.slice(0, middle), payload.slice(middle)]
     .map((chunk) => `<script>self.__next_f.push([1,${JSON.stringify(chunk)}])</script>`)
     .join("");
+}
+
+const BVLGARI_BASE = "https://www.bulgarihotels.com/en-US";
+
+/**
+ * Runs the real collector against a fake fetch. Each route is served with the
+ * given HTML from `finalUrl` (default: the requested address). Marriott and
+ * Ritz-Carlton requests get HTTP 404, so only Bvlgari results remain.
+ */
+async function collectBvlgari(pages: Record<string, { html: string; finalUrl?: string }>) {
+  const sitemap = `<urlset>${Object.keys(pages).map((route) =>
+    `<url><loc>${BVLGARI_BASE}/${route}</loc></url>`
+  ).join("")}</urlset>`;
+  const responses = new Map<string, { text: string; url: string }>([
+    ["https://www.bulgarihotels.com/sitemap.xml", { text: sitemap, url: "https://www.bulgarihotels.com/sitemap.xml" }],
+    ...Object.entries(pages).map(([route, { html, finalUrl }]): [string, { text: string; url: string }] =>
+      [`${BVLGARI_BASE}/${route}`, { text: html, url: finalUrl ?? `${BVLGARI_BASE}/${route}` }]
+    ),
+  ]);
+  const fetchImpl = (async (input: string | URL) => {
+    const served = responses.get(String(input));
+    return {
+      ok: Boolean(served), status: served ? 200 : 404, url: served?.url ?? String(input),
+      headers: new Headers(), text: async () => served?.text ?? "",
+    };
+  }) as unknown as typeof fetch;
+  const result = await collectOfficialMarriottCatalog({ fetchImpl, retries: 0, concurrency: 2 });
+  return {
+    properties: result.properties.map((property: { propertyCode: string }) => property.propertyCode),
+    gaps: result.pagesWithoutHotelCode.map(({ city, reason }: { city: string; reason: string }) => ({ city, reason })),
+  };
 }
 
 function baseline(properties: ReturnType<typeof officialProperty>[]) {
@@ -235,6 +268,63 @@ describe("Marriott hotel DB update monitor", () => {
     expectGap(
       bvlgariPageHtml("milan", { extraHotels: [{ ...BVLGARI_HOTELS[0], code: "ROMBG" }] }),
       "milan", "서로 다른 코드"
+    );
+  });
+
+  it("accepts only a final Bvlgari address on the requested page", () => {
+    const requested = `${BVLGARI_BASE}/tokyo`;
+    for (const finalUrl of [
+      requested, `${BVLGARI_BASE}/tokyo/`, "https://WWW.bulgarihotels.com/EN-US/Tokyo?from=menu#rooms",
+    ]) {
+      expect(bvlgariLandingMismatch(requested, finalUrl), finalUrl).toBeNull();
+    }
+    for (const [finalUrl, landed] of [
+      [BVLGARI_BASE, "https://www.bulgarihotels.com/en-US"],
+      [`${BVLGARI_BASE}/milan`, "https://www.bulgarihotels.com/en-US/milan"],
+      [`${BVLGARI_BASE}/tokyo/whats-on`, "https://www.bulgarihotels.com/en-US/tokyo/whats-on"],
+      ["https://www.bulgari.com/en-US/tokyo", "https://www.bulgari.com/en-US/tokyo"],
+    ]) {
+      expect(bvlgariLandingMismatch(requested, finalUrl), finalUrl).toBe(
+        `요청한 주소가 아닌 다른 페이지(${landed})로 이동했습니다. 호텔 페이지가 닫혔거나 옮겨졌는지 확인 필요.`
+      );
+    }
+    expect(bvlgariLandingMismatch(requested, "")).toContain("최종 도착 주소를 확인하지 못했습니다");
+    expect(bvlgariLandingMismatch(requested, undefined)).toContain("최종 도착 주소를 확인하지 못했습니다");
+    expect(bvlgariLandingMismatch(requested, "not a url")).toContain("최종 도착 주소를 읽지 못했습니다");
+  });
+
+  it("does not count a redirected Bvlgari page from the shared navigation", async () => {
+    // Milan's page still lists Tokyo in its shared navigation, so without the
+    // final-address check a Tokyo request redirected to Milan read as TYOBT.
+    const { properties, gaps } = await collectBvlgari({
+      milan: { html: bvlgariPageHtml("milan"), finalUrl: `${BVLGARI_BASE}/milan/` },
+      tokyo: { html: bvlgariPageHtml("milan"), finalUrl: `${BVLGARI_BASE}/milan` },
+      "gift-cards": { html: bvlgariPageHtml("gift-cards") },
+    });
+    expect(properties).toEqual(["MILBG"]);
+    expect(gaps).toEqual([
+      { city: "gift-cards", reason: expect.stringContaining("standardPage") },
+      {
+        city: "tokyo",
+        reason: "요청한 주소가 아닌 다른 페이지(https://www.bulgarihotels.com/en-US/milan)로 이동했습니다. 호텔 페이지가 닫혔거나 옮겨졌는지 확인 필요.",
+      },
+    ]);
+
+    for (const finalUrl of [BVLGARI_BASE, "https://www.bulgari.com/en-US/tokyo", ""]) {
+      const landed = await collectBvlgari({ tokyo: { html: bvlgariPageHtml("tokyo"), finalUrl } });
+      expect(landed.properties, finalUrl).toEqual([]);
+      expect(landed.gaps.map((gap) => gap.city), finalUrl).toEqual(["tokyo"]);
+    }
+    const ownPage = await collectBvlgari({ tokyo: { html: bvlgariPageHtml("tokyo") } });
+    expect(ownPage).toEqual({ properties: ["TYOBT"], gaps: [] });
+
+    const report = renderMarriottUpdateReport(compareMarriottCatalogs(
+      [], { ...collection([]), pagesWithoutHotelCode: gaps.map((gap) => ({ ...gap, officialUrl: `${BVLGARI_BASE}/${gap.city}` })) },
+      baseline([]),
+      { minimumMarriottPropertyCount: 0, minimumRitzPropertyCount: 0, minimumBvlgariPropertyCount: 0 }
+    ));
+    expect(report).toContain(
+      "| tokyo | 요청한 주소가 아닌 다른 페이지(https://www.bulgarihotels.com/en-US/milan)로 이동했습니다. 호텔 페이지가 닫혔거나 옮겨졌는지 확인 필요. | [열기](https://www.bulgarihotels.com/en-US/tokyo) |"
     );
   });
 
