@@ -305,13 +305,49 @@ function bvlgariPageRoute(nodePath) {
 }
 
 /**
+ * Says why a fetched Bvlgari page cannot stand for the requested route, or
+ * returns null when the response came from that same page.
+ *
+ * Every page also carries the shared navigation, which holds a page node for
+ * every hotel route. After a redirect (a closed hotel sent to the home page or
+ * to another city), the requested route would still resolve from those
+ * navigation copies, so the final address is compared first: same host and
+ * same path, ignoring case, trailing slashes, query and fragment. A missing
+ * or unreadable final address is reported too, never assumed to match.
+ */
+export function bvlgariLandingMismatch(requestedUrl, finalUrl) {
+  if (typeof finalUrl !== "string" || finalUrl === "") {
+    return "최종 도착 주소를 확인하지 못했습니다. 요청한 페이지인지 확인 필요.";
+  }
+  let requested;
+  let landed;
+  try {
+    requested = new URL(requestedUrl);
+    landed = new URL(finalUrl);
+  } catch {
+    return "최종 도착 주소를 읽지 못했습니다. 요청한 페이지인지 확인 필요.";
+  }
+  const pageKey = (url) =>
+    `${url.hostname}${url.pathname.replace(/\/+$/, "")}`.toLowerCase();
+  if (pageKey(requested) === pageKey(landed)) {
+    return null;
+  }
+  return `요청한 주소가 아닌 다른 페이지(${landed.origin}${landed.pathname})로 이동했습니다. 호텔 페이지가 닫혔거나 옮겨졌는지 확인 필요.`;
+}
+
+/**
  * Resolves the reservation code of the hotel that owns this Bvlgari page.
  *
- * Every page carries the whole hotel list, so the code is read only through
- * the page's own CMS node: the route's page node must use the hotel home
- * template and reference exactly one hotel node, and that hotel node must
- * carry exactly one property-code-shaped `code`. Anything else returns
- * `propertyCode: null` with a reason, never a guessed code.
+ * Every page carries the whole hotel list, so a code is read only through the
+ * route's page node: it must use the hotel home template and reference exactly
+ * one hotel node, and that hotel node must carry exactly one
+ * property-code-shaped `code`. Anything else returns `propertyCode: null` with
+ * a reason, never a guessed code.
+ *
+ * The route's page node is matched wherever it appears, including the shared
+ * navigation copies on every page, so this cannot tell which page was served.
+ * Callers must first confirm the response came from the requested route (see
+ * `bvlgariLandingMismatch`).
  */
 export function resolveBvlgariHotelCode(html, city) {
   const route = city.toLowerCase();
@@ -476,6 +512,8 @@ async function fetchText(
         text: await response.text(),
         status: response.status,
         lastModified: response.headers.get("last-modified"),
+        // Final address after redirects; empty when the fetch does not say.
+        finalUrl: typeof response.url === "string" ? response.url : "",
       };
     } catch (error) {
       lastError = error;
@@ -593,6 +631,14 @@ async function collectBvlgariSource(options) {
     await mapWithConcurrency(destinations, options.concurrency, async (destination) => {
       try {
         const response = await fetchText(destination.officialUrl, options);
+        const landingReason = bvlgariLandingMismatch(
+          destination.officialUrl,
+          response.finalUrl
+        );
+        if (landingReason) {
+          pagesWithoutHotelCode.push({ ...destination, reason: landingReason });
+          return null;
+        }
         const { propertyCode, reason } = resolveBvlgariHotelCode(
           response.text,
           destination.city

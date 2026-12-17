@@ -24,6 +24,10 @@ shard 하나만 사용합니다. Bvlgari sitemap의 `/en-US/{slug}` 루트에는
 호텔 노드에 property code 형식의 `code`가 하나만 있을 때만 운영 호텔 후보로
 봅니다. 연락처·뉴스레터·식음료 등 알려진 비호텔 루트는 가져오지 않습니다. 코드를
 확인하지 못한 페이지는 추정 코드 없이 사유와 함께 참고 목록으로만 보고합니다.
+모든 페이지의 공통 메뉴에도 각 호텔 루트의 페이지 노드가 들어 있으므로, 요청한
+페이지가 다른 주소(홈, 다른 도시 등)로 이동했다면 코드를 읽지 않고 "다른 페이지로
+이동" 사유로 참고 목록에 넣습니다. 최종 주소는 호스트와 경로만 비교하며 대소문자,
+끝 슬래시, 쿼리, 해시는 무시합니다.
 
 공식 XML에는 이미 제휴가 끝난 호텔의 HWS 경로가 한동안 남을 수 있습니다.
 따라서 URL과 상세 경로 존재 여부만으로 현재 제휴를 단정하지 않습니다. Marriott가
@@ -201,8 +205,11 @@ The repository includes a read-only monitor for three official property-code
 sources: Marriott HWS XML, the separate Ritz-Carlton HWS XML bundle, and the
 Bvlgari Hotels sitemap plus the reservation `code` of the hotel node that each
 destination page itself references (every page also lists all other hotels'
-codes). It never edits or merges the property database, curated aliases,
-or approved baseline automatically.
+codes). Because every page's shared navigation also holds a page node for each
+hotel route, a destination whose final address after redirects is not the
+requested page is reported for review instead of read. It never edits or
+merges the property database, curated aliases, or approved baseline
+automatically.
 
 `MarriottProperty.id` is the app's stable identity, while
 `MarriottProperty.propertyCode` is the official reservation-system code. For
